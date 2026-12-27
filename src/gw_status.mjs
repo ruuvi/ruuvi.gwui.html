@@ -165,7 +165,11 @@ class GwStatus {
   }
 
   static startCheckingStatus() {
-    return GwStatus.getInstance().#startCheckingStatus();
+    // Back can show Welcome again while a poll is scheduled or in flight.
+    const status = GwStatus.getInstance();
+    if (!status.#checkStatusActive) {
+      status.#startCheckingStatus();
+    }
   }
 
   #stopCheckingStatus() {

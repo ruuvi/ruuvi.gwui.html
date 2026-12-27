@@ -824,7 +824,7 @@ select {
 	opacity: 0;
 	z-index: 999;
 }
-.info-icon-overlay:target {
+.info-icon-overlay.is-open {
 	visibility: visible;
 	opacity: 1;
 	overflow: auto; /* enable scrolling on the overlay */
@@ -837,7 +837,6 @@ select {
 	width: 70%;
 	max-width: var(--max-width);
 	position: relative;
-	transition: all 5s ease-in-out;
 	max-height: 80vh; /* 80% of the viewport height */
 	overflow-y: auto; /* enable vertical scrolling */
 	@include max(sm) {
@@ -864,7 +863,7 @@ select {
 	position: absolute;
 	top: 0;
 	right: 10px;
-	transition: all 200ms;
+	transition: color 200ms;
 	font-size: 28px;
 	font-weight: bold;
 	text-decoration: none;
