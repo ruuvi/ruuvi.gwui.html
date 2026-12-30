@@ -128,10 +128,6 @@ class Auth {
     this.windowLocationObj.replace(url)
   }
 
-  windowLocationAssign (url) {
-    this.windowLocationObj.assign(url)
-  }
-
   #updateGatewayNameFwVerAndAuth (authResp) {
     this.gatewayName = authResp.gatewayName
     this.appInfo.setGatewayNameSuffix(authResp.gatewayNameSuffix)
@@ -223,8 +219,7 @@ class Auth {
         }
         this.authSession = new AuthSession(authResp.header_www_auth)
         logger.info('CheckAuth: Open: page-auth')
-        this.windowLocationAssign(null)
-        this.windowLocationAssign('#page-auth')
+        this.windowLocationReplace('#page-auth')
         break
       case AuthStatus.Forbidden:
         if (authResp.lan_auth_type === 'lan_auth_deny') {
@@ -234,8 +229,7 @@ class Auth {
           this.pageAuth.on_auth_forbidden(false)
         }
         logger.info('CheckAuth: Open: page-auth')
-        this.windowLocationAssign(null)
-        this.windowLocationAssign('#page-auth')
+        this.windowLocationReplace('#page-auth')
         break
     }
   }
@@ -265,7 +259,7 @@ class Auth {
       this.promiseAuthFinishedRejected = reject
     })
     await this.#login()
-    return await this.promiseAuthFinished
+    return this.promiseAuthFinished
   }
 
   ecdhEncrypt (msg) {

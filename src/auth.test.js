@@ -15,16 +15,10 @@ import * as crypto from './crypto.mjs'
 const { expect } = chai
 
 class WindowLocationMock {
-  constructor (cb_assign) {
-    this.cb_assign = cb_assign
+  constructor (onReplace) {
     this.replace = sinon.stub().callsFake((url) => {
       logger.info(`WindowLocationMock: replace: ${url}`)
-    })
-    this.assign = sinon.stub().callsFake((url) => {
-      logger.info(`WindowLocationMock: assign: ${url}`)
-      if (this.cb_assign) {
-        this.cb_assign(url)
-      }
+      onReplace?.(url)
     })
   }
 }
@@ -96,7 +90,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.calledWith('1.13.0', '1.0.0')).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle successful authentication and redirection to page-auth', async () => {
@@ -141,7 +134,6 @@ describe('Auth', () => {
 
       expect(mockWindowLocation.replace.calledOnce).to.be.true
       sinon.assert.calledWith(mockWindowLocation.replace.getCall(0), '#page-auth')
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle successful authentication and redirection to the previous URL', async () => {
@@ -168,7 +160,6 @@ describe('Auth', () => {
       expect(auth.flagAccessFromLAN).to.be.true
       expect(mockWindowLocation.replace.calledOnce).to.be.true
       sinon.assert.calledWithExactly(mockWindowLocation.replace, '/previous-page')
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle successful authentication but with missing gateway_name', async () => {
@@ -210,7 +201,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle successful authentication but with missing fw_ver', async () => {
@@ -253,7 +243,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.calledWith('', '1.0.0')).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle successful authentication but with missing nrf52_fw_ver', async () => {
@@ -296,7 +285,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.calledWith('1.13.0', '')).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle successful authentication with both firmware versions missing', async () => {
@@ -323,7 +311,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.calledOnce).to.be.true
       sinon.assert.calledWithExactly(appInfoMocks.setFirmwareVersions, '', '')
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle successful authentication but with missing lan_auth_type', async () => {
@@ -364,7 +351,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle an invalid json response', async () => {
@@ -401,7 +387,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle a server error', async () => {
@@ -432,7 +417,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle a server error with a message in json', async () => {
@@ -465,7 +449,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle a server error with a json', async () => {
@@ -498,7 +481,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle a server error with a text', async () => {
@@ -529,7 +511,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle a "connection reset by peer" error', async () => {
@@ -567,7 +548,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle unauthorized and then perform login', async () => {
@@ -618,8 +598,7 @@ describe('Auth', () => {
         `ECDH PubKey(Srv): ${ecdhInstanceSrv.getPublicKey('base64')}`,
         'CheckAuth: AuthStatus.Unauthorized, lan_auth_type=default, gatewayName=RuuviGatewayAABB',
         'CheckAuth: Open: page-auth',
-        'WindowLocationMock: assign: null',
-        'WindowLocationMock: assign: #page-auth',
+        'WindowLocationMock: replace: #page-auth',
         `Login: user=${user}, password_sha256=${password_sha256}`,
         'FetchAuth: success',
         'CheckAuth: AuthStatus.OK, lan_auth_type=default, gatewayName=RuuviGatewayAABB',
@@ -650,12 +629,7 @@ describe('Auth', () => {
       sinon.assert.calledWithExactly(appInfoMocks.setFirmwareVersions.getCall(0), '', '')
       sinon.assert.calledWithExactly(appInfoMocks.setFirmwareVersions.getCall(1), '1.13.0', '1.0.0')
 
-      expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.callCount).to.equal(2)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(0), null)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(1), '#page-auth')
-
-      // expect(mockWindowLocation.replace.calledBefore(mockWindowLocation.assign.getCall(0))).to.be.true
+      expect(mockWindowLocation.replace.args).to.deep.equal([['#page-auth']])
     })
 
     it('should handle unauthorized and then try to login with incorrect password', async () => {
@@ -698,7 +672,7 @@ describe('Auth', () => {
         headers: {
           'Ruuvi-Ecdh-Pub-Key': ecdhInstanceSrv.getPublicKey('base64')
         },
-      }, { repeat: 1, overwriteRoutes: false })
+      }, { repeat: 1 })
 
       mockWindowLocation = new WindowLocationMock(function (url) {
         if (url === '#page-auth') {
@@ -724,14 +698,12 @@ describe('Auth', () => {
         `ECDH PubKey(Srv): ${ecdhInstanceSrv.getPublicKey('base64')}`,
         'CheckAuth: AuthStatus.Unauthorized, lan_auth_type=default, gatewayName=RuuviGatewayAABB',
         'CheckAuth: Open: page-auth',
-        'WindowLocationMock: assign: null',
-        'WindowLocationMock: assign: #page-auth',
+        'WindowLocationMock: replace: #page-auth',
         `Login: user=${user}, password_sha256=${password_sha256_1}`,
         'FetchAuth: success',
         'CheckAuth: AuthStatus.Unauthorized, lan_auth_type=default, gatewayName=RuuviGatewayAABB',
         'CheckAuth: Open: page-auth',
-        'WindowLocationMock: assign: null',
-        'WindowLocationMock: assign: #page-auth',
+        'WindowLocationMock: replace: #page-auth',
         `Login: user=${user}, password_sha256=${password_sha256_2}`,
         'FetchAuth: success',
         'CheckAuth: AuthStatus.OK, lan_auth_type=default, gatewayName=RuuviGatewayAABB',
@@ -776,15 +748,7 @@ describe('Auth', () => {
       sinon.assert.calledWithExactly(appInfoMocks.setFirmwareVersions.getCall(1), '', '')
       sinon.assert.calledWithExactly(appInfoMocks.setFirmwareVersions.getCall(2), '1.13.0', '1.0.0')
 
-      expect(mockWindowLocation.replace.notCalled).to.be.true
-      sinon.assert.calledWith(mockWindowLocation.assign, '#page-auth')
-      expect(mockWindowLocation.assign.callCount).to.equal(4)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(0), null)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(1), '#page-auth')
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(2), null)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(3), '#page-auth')
-
-      // expect(mockWindowLocation.replace.calledBefore(mockWindowLocation.assign.getCall(0))).to.be.true
+      expect(mockWindowLocation.replace.args).to.deep.equal([['#page-auth'], ['#page-auth']])
     })
 
     it('should handle failed authentication without WWW-Authenticate header', async () => {
@@ -824,7 +788,6 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.notCalled).to.be.true
 
       expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.notCalled).to.be.true
     })
 
     it('should handle forbidden', async () => {
@@ -853,8 +816,7 @@ describe('Auth', () => {
         `ECDH PubKey(Srv): ${ecdhInstanceSrv.getPublicKey('base64')}`,
         'CheckAuth: AuthStatus.Forbidden, lan_auth_type=lan_auth_deny, gatewayName=RuuviGatewayAABB',
         'CheckAuth: Open: page-auth',
-        'WindowLocationMock: assign: null',
-        'WindowLocationMock: assign: #page-auth',
+        'WindowLocationMock: replace: #page-auth',
       ])
 
       expect(mockPageAuth.on_auth_successful.notCalled).to.be.true
@@ -867,10 +829,7 @@ describe('Auth', () => {
       expect(appInfoMocks.setFirmwareVersions.calledOnce).to.be.true
       expect(appInfoMocks.setFirmwareVersions.calledWith('', '')).to.be.true
 
-      expect(mockWindowLocation.replace.notCalled).to.be.true
-      expect(mockWindowLocation.assign.callCount).to.equal(2)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(0), null)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(1), '#page-auth')
+      expect(mockWindowLocation.replace.args).to.deep.equal([['#page-auth']])
     })
 
     it('should handle unauthorized and then try to login, but forbidden', async () => {
@@ -909,7 +868,7 @@ describe('Auth', () => {
         status: 200, body: {
           gateway_name: 'RuuviGatewayAABB', fw_ver: '1.13.0', nrf52_fw_ver: '1.0.0', lan_auth_type: 'default'
         },
-      }, { repeat: 1, overwriteRoutes: false })
+      }, { repeat: 1 })
 
       mockWindowLocation = new WindowLocationMock(function (url) {
         if (url === '#page-auth') {
@@ -935,14 +894,12 @@ describe('Auth', () => {
         `ECDH PubKey(Srv): ${ecdhInstanceSrv.getPublicKey('base64')}`,
         'CheckAuth: AuthStatus.Unauthorized, lan_auth_type=ruuvi, gatewayName=RuuviGatewayAABB',
         'CheckAuth: Open: page-auth',
-        'WindowLocationMock: assign: null',
-        'WindowLocationMock: assign: #page-auth',
+        'WindowLocationMock: replace: #page-auth',
         `Login: user=${user}, password_sha256=${password_sha256}`,
         'FetchAuth: success',
         'CheckAuth: AuthStatus.Forbidden, lan_auth_type=ruuvi, gatewayName=RuuviGatewayAABB',
         'CheckAuth: Open: page-auth',
-        'WindowLocationMock: assign: null',
-        'WindowLocationMock: assign: #page-auth',
+        'WindowLocationMock: replace: #page-auth',
         `Login: user=${user2}, password_sha256=${password2_sha256}`,
         'FetchAuth: success',
         'CheckAuth: AuthStatus.OK, lan_auth_type=default, gatewayName=RuuviGatewayAABB',
@@ -974,14 +931,7 @@ describe('Auth', () => {
       sinon.assert.calledWithExactly(appInfoMocks.setFirmwareVersions.getCall(1), '', '')
       sinon.assert.calledWithExactly(appInfoMocks.setFirmwareVersions.getCall(2), '1.13.0', '1.0.0')
 
-      expect(mockWindowLocation.assign.callCount).to.equal(4)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(0), null)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(1), '#page-auth')
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(2), null)
-      sinon.assert.calledWith(mockWindowLocation.assign.getCall(3), '#page-auth')
-      expect(mockWindowLocation.replace.notCalled).to.be.true
-
-      // expect(mockWindowLocation.assign.getCall(3).calledBefore(mockWindowLocation.replace.getCall(0))).to.be.true
+      expect(mockWindowLocation.replace.args).to.deep.equal([['#page-auth'], ['#page-auth']])
     })
   })
 

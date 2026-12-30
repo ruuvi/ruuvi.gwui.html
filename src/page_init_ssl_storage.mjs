@@ -13,7 +13,6 @@ import Navigation from "./navigation.mjs";
 import GuiDiv from "./gui_div.mjs";
 import GuiText from "./gui_text.mjs";
 import GuiButtonBack from "./gui_button_back.mjs";
-import GuiSpan from "./gui_span.mjs";
 
 class PageInitSslStorage {
     #id = $('#section-init_ssl_storage')
@@ -22,12 +21,12 @@ class PageInitSslStorage {
     #div_status_error = new GuiDiv($('#section-init_ssl_storage-status-error'))
     #text_status_error_desc = new GuiText($('#section-init_ssl_storage-status-error-desc'))
     #div_buttons = new GuiDiv($('#section-init_ssl_storage-buttons'))
-    #button_back = new GuiButtonBack($('#section-init_ssl_storage-button-back'))
     #button_close = new GuiButtonBack($('#section-init_ssl_storage-button-close'))
     #button_init_storage = new GuiButton($('#section-init_ssl_storage-button-init_storage'))
     #time_until_reconnection = null
 
     constructor() {
+        new GuiButtonBack($('#section-init_ssl_storage-button-back'))
         this.#button_init_storage.on_click(async () => this.#onClickButtonInitStorage())
 
         this.#id.bind('onShow', async () => this.#onShow())
@@ -51,7 +50,7 @@ class PageInitSslStorage {
     }
 
     static show() {
-        window.location.hash = '#section-init_ssl_storage'
+        Navigation.change_page_to_init_ssl_storage()
     }
 
     async #onClickButtonInitStorage() {
@@ -63,7 +62,7 @@ class PageInitSslStorage {
 
         const timeout = 5 * 1000
         const json_data = {}
-        Network.httpPostJson('/init_storage', timeout, json_data).then((data) => {
+        Network.httpPostJson('/init_storage', timeout, json_data).then(() => {
             this.#time_until_reconnection = 20
             this.#button_close.hide()
             this.#div_status_success.show()

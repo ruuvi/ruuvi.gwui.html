@@ -10,14 +10,13 @@ import logger from './logger.mjs'
 import createAuth from './auth.mjs'
 import PageAuth from './page_auth.mjs'
 import AppInfo from './app_info.mjs'
-import WindowLocation from './window_location.mjs'
+import Navigation from './navigation.mjs'
 import createGwCfg from './gw_cfg.mjs'
 import { PageWelcome } from './page_welcome.mjs'
 
 import './scss/style.scss'
 import { PageNetworkType } from './page_network_type.mjs'
 import { PageEthernetConnection } from './page_ethernet_connection.mjs'
-import GwStatus from './gw_status.mjs'
 import { PageWiFiConnection } from './page_wifi_connection.mjs'
 import PageSoftwareUpdate from './page_software_update.mjs'
 import PageSoftwareUpdateProgress from './page_software_update_progress.mjs'
@@ -35,40 +34,14 @@ import RuuviLogoImage from './img/beaver.jpg'
 
 let g_auth
 let g_gw_cfg
-let g_current_page = null
 let g_pages
 
 function initialize () {
-
-  window.onpopstate = function (event) {
-    console.log(log_wrap('window.onpopstate: ' + document.location.hash + ', current_page: ' + g_current_page))
-    console.log(log_wrap(`cur hash: ${$(location).attr('hash')}`))
-    let url = window.location.hash.substring(1)
-    if (url.startsWith('popup-')) {
-      return
-    }
-    if (g_current_page) {
-      $(g_current_page).hide()
-      $(g_current_page).trigger('onHide')
-    }
-    g_current_page = '#' + url
-    $(g_current_page).show()
-    $(g_current_page).trigger('onShow')
-
-    if (document.location.hash === '#page-finished') {
-      // Prevent the user from leaving this page by pressing the Back button
-      window.history.pushState(null, '', '#page-finished')
-    }
-    setTimeout(function() {
-      window.scrollTo(0, 0);
-    }, 0);
-  }
-
-  window.addEventListener('online', function (event) {
+  window.addEventListener('online', function () {
     console.log(log_wrap('Became online, is_online=' + window.navigator.onLine))
   }, false)
 
-  window.addEventListener('offline', function (event) {
+  window.addEventListener('offline', function () {
     console.log(log_wrap('Became offline, is_online=' + window.navigator.onLine))
   }, false)
 
@@ -88,13 +61,13 @@ function initialize () {
     })
   }
 
-  $('#language-switcher-en').click(function (e) {
+  $('#language-switcher-en').click(function () {
     $('div#language-switcher > ul > li > button').removeClass('language-switcher-active')
     $(this).addClass('language-switcher-active')
     on_switch_language('en')
   })
 
-  $('#language-switcher-fi').click(function (e) {
+  $('#language-switcher-fi').click(function () {
     $('div#language-switcher > ul > li > button').removeClass('language-switcher-active')
     $(this).addClass('language-switcher-active')
     on_switch_language('fi')
@@ -149,7 +122,7 @@ async function on_authenticate (result) {
       await g_gw_cfg.fetch()
       g_pages = new Pages(g_gw_cfg, g_auth, g_auth.flagAccessFromLAN)
       logger.info('CheckAuth: Open: page-welcome')
-      window.location.replace('#page-welcome')
+      Navigation.openWizard()
     } catch (error) {
       console.log(log_wrap(`Exception: ${error}`))
       alert(error)
@@ -166,8 +139,9 @@ function on_load () {
   $('#ruuvi-gateway-img').attr('src', RuuviLogoImage)
 
   initialize()
+  const windowLocation = Navigation.initialize()
   g_gw_cfg = createGwCfg()
-  g_auth = createAuth(window.location.hash, new PageAuth(), new AppInfo(), new WindowLocation(window.location))
+  g_auth = createAuth(window.location.hash, new PageAuth(), new AppInfo(), windowLocation)
   g_auth.waitAuth()
       .then(async (result) => on_authenticate(result),
           (error) => {
@@ -178,6 +152,4 @@ function on_load () {
       })
 }
 
-$(window).on('load', function () {
-  on_load()
-})
+$(window).one('load', on_load)

@@ -2,23 +2,63 @@
 
 ## Ruuvi Gateway web UI
 
-This repository contains files related to the web interface of the Gateway configurator. 
+The Gateway serves the Setup Wizard as a single HTML document. After authentication,
+[`src/ruuvi.js`](src/ruuvi.js) loads the configuration and creates the page controllers.
+[`Navigation`](src/navigation.mjs) uses the History API to keep the visible section
+and URL fragment in sync. See [Wizard navigation](docs/wizard-navigation.md) for
+the page lifecycle and troubleshooting steps.
 
-### Pre-requisites:
+## Build and test
 
-* Install npm:
+Use Bash, npm and a Node.js version supported by [package.json](package.json)
+(`^22.18.0 || >=24.11.0`). From the root of a new worktree, run
 
-  `sudo apt install npm`
-
-* Install the Node.js modules that ruuvi.gwui.html depends on:
-
-  `npm install`
- 
-## Run unit-tests
-
-```shell
-npm test
+```bash
+./scripts/check.sh
 ```
+
+This installs dependencies, runs the unit tests, then builds and tests the
+development and production bundles in turn. The last build remains in `build/`.
+[GitHub Actions](.github/workflows/tests.yml) runs the same checks with `--ci`,
+which uses `npm ci` for a clean install from the lockfile.
+
+The script runs every `*.test.js` file in [`tests/browser/`](tests/browser/)
+and its subdirectories. Setup may need network access to download packages
+and browser binaries. The tests run offline with mocked HTTP responses and
+need no Gateway, simulator or credentials.
+
+### Choosing Chrome
+
+To use the system Chrome for one run, set `PUPPETEER_EXECUTABLE_PATH` to its
+executable. On Ubuntu, for example, run
+
+```bash
+PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome ./scripts/check.sh
+```
+
+With a nonempty path, Puppeteer uses that executable and skips its browser
+download by default. The script also skips `puppeteer browsers install`.
+GitHub Actions uses the same setting with `--ci`.
+
+If the variable is unset or empty, Puppeteer normally downloads Chrome for
+Testing and `chrome-headless-shell` during `npm install` or `npm ci`. The
+script also runs `puppeteer browsers install` in case npm skipped Puppeteer's
+postinstall hook. Both steps reuse cached versions and download only missing
+browser builds.
+
+### Individual checks
+
+After `npm install`, run just the checks you need. Both Webpack builds replace
+the contents of `build/`, so build the desired version before running browser tests.
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run the unit tests in `src/`. |
+| `node_modules/.bin/mocha scripts/ruuvi_gw_ui_script.test.js` | Test the UI automation helpers. |
+| `npm run build-dev` | Build the development bundle with source maps. |
+| `npm run build-prod` | Build the minified production bundle. |
+| `node_modules/.bin/mocha 'tests/browser/**/*.test.js'` | Run all browser tests against the current bundle in headless Chrome with Puppeteer. |
+| `node_modules/.bin/mocha tests/browser/navigation.test.js` | Run only the wizard navigation tests. |
 
 ## Gateway simulator
 

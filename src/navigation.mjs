@@ -4,18 +4,61 @@
  */
 
 import $ from 'jquery'
+import WindowLocation from './window_location.mjs'
 
 class Navigation {
+  static #location
+  static #currentPage = null
   static #flagSaveCfgOnPageFinished = false
 
-  static #change_url (url) {
-    if (window.location.hash === ('#' + url)) {
+  static initialize () {
+    this.#location = new WindowLocation(window, hash => this.#showPage(hash))
+    return this.#location
+  }
+
+  static openWizard () {
+    // The wizard scrolls new sections to the top and keeps the position
+    // underneath an open help popup, including during history traversal.
+    window.history.scrollRestoration = 'manual'
+    // Only allow history traversal after authentication and page setup.
+    window.onpopstate = () => this.#location.onPopState(this.#currentPage?.id === 'page-finished')
+    $('a.info-icon-button').on('click', event => {
+      event.preventDefault()
+      this.#location.assign(event.currentTarget.hash)
+    })
+    this.#location.replace('#page-welcome')
+  }
+
+  static #showPage (hash) {
+    const target = document.getElementById(hash.slice(1))
+    if (!target || !target.matches('section, .info-icon-overlay')) {
       return
     }
-    window.location.hash = url
-    setTimeout(function() {
-      window.scrollTo(0, 0);
-    }, 0);
+    // History API changes don't set CSS :target. Help popups belong to
+    // their surrounding page, while SSL storage is a section of its own.
+    $('.info-icon-overlay').removeClass('is-open')
+    $(target).filter('.info-icon-overlay').addClass('is-open')
+    const page = target.closest('section')
+    if (page === this.#currentPage) {
+      return
+    }
+    if (this.#currentPage) {
+      $(this.#currentPage).hide().trigger('onHide')
+    }
+    this.#currentPage = page
+    $(page).show().trigger('onShow')
+    setTimeout(() => window.scrollTo(0, 0), 0)
+  }
+
+  static #change_url (url) {
+    if (this.#currentPage?.id === 'page-finished') {
+      return
+    }
+    this.#location.assign('#' + url)
+  }
+
+  static change_page_to_init_ssl_storage () {
+    this.#change_url('section-init_ssl_storage')
   }
 
   static change_page_to_network_type () {

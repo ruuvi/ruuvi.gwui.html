@@ -11,7 +11,7 @@ on:
 jobs:
   build:
     name: Test and build (Node.js ${{ matrix.node-version }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     strategy:
       matrix:
@@ -26,14 +26,7 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests
-        run: npm test
-
-      - name: Build development bundle
-        run: npm run build-dev
-
-      - name: Build production bundle
-        run: npm run build-prod
+      - name: Run unit tests and check both bundles in Chrome
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: ./scripts/check.sh --ci
